@@ -4,8 +4,6 @@
     1
   ],
   "best_C": 1.0,
-  "max_iter": 5000,
-  "selected_input_col": "text_subject_message",
   "selected_input_name": "Subject + Message",
   "vocab_size": 50000,
   "grid_results": [
@@ -208,5 +206,44 @@
     0.0051,
     0.0031,
     0.0036
+  ],
+  "exp3_group_cv_results": [
+    {
+      "Cấu hình đầu vào": "Message only",
+      "f1_mean": 0.9864906228456103,
+      "f1_std": 0.002194736051163049,
+      "precision_mean": 0.9786087381604593,
+      "recall_mean": 0.9945011644271565,
+      "accuracy_mean": 0.9868519456421705,
+      "fold_f1_scores": [
+        0.9857,
+        0.99,
+        0.9866,
+        0.9832,
+        0.987
+      ]
+    },
+    {
+      "Cấu hình đầu vào": "Subject + Message",
+      "f1_mean": 0.9911056927960467,
+      "f1_std": 0.0011936984362671717,
+      "precision_mean": 0.986552266251669,
+      "recall_mean": 0.9957039874061703,
+      "accuracy_mean": 0.9913729343886448,
+      "fold_f1_scores": [
+        0.9891,
+        0.9919,
+        0.9904,
+        0.9923,
+        0.9919
+      ]
+    }
+  ],
+  "exp3_group_fold_diffs": [
+    0.0034,
+    0.0019,
+    0.0038,
+    0.0091,
+    0.0049
   ]
 }

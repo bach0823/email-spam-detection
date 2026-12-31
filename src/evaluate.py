@@ -12,54 +12,53 @@ from sklearn.metrics import (
 )
 
 
-from src.train import INPUT_MESSAGE_ONLY, INPUT_SUBJECT_MESSAGE
-
-
 def summarize_grid_search_results(grid_search):
     """Chuyển kết quả GridSearchCV thành bảng tóm tắt kèm điểm từng fold."""
     cv_results_df = pd.DataFrame(grid_search.cv_results_)
-    fold_f1_cols = sorted(
-        col for col in cv_results_df.columns
-        if col.startswith("split") and col.endswith("_test_f1")
-    )
-    rows = []
-    for _, row in cv_results_df.iterrows():
-        fold_f1 = [round(float(row[col]), 4) for col in fold_f1_cols]
-        rows.append({
-            "ngram_range": str(row["param_tfidf__ngram_range"]),
-            "C": float(row["param_svm__C"]),
-            "f1_mean": float(row["mean_test_f1"]),
-            "f1_std": float(row["std_test_f1"]),
-            "precision_mean": float(row["mean_test_precision"]),
-            "recall_mean": float(row["mean_test_recall"]),
-            "accuracy_mean": float(row["mean_test_accuracy"]),
-            "fold_f1_scores": fold_f1,
-        })
-    summary_df = pd.DataFrame(rows).sort_values("f1_mean", ascending=False).reset_index(drop=True)
-    return summary_df
+    fold_f1_cols = [f"split{i}_test_f1" for i in range(grid_search.n_splits_)]
+
+    summary_df = cv_results_df[[
+        "param_tfidf__ngram_range",
+        "param_svm__C",
+        "mean_test_f1",
+        "std_test_f1",
+        "mean_test_precision",
+        "mean_test_recall",
+        "mean_test_accuracy",
+    ]].rename(columns={
+        "param_tfidf__ngram_range": "ngram_range",
+        "param_svm__C": "C",
+        "mean_test_f1": "f1_mean",
+        "std_test_f1": "f1_std",
+        "mean_test_precision": "precision_mean",
+        "mean_test_recall": "recall_mean",
+        "mean_test_accuracy": "accuracy_mean",
+    })
+    summary_df["ngram_range"] = summary_df["ngram_range"].astype(str)
+    summary_df["fold_f1_scores"] = cv_results_df[fold_f1_cols].round(4).values.tolist()
+    return summary_df.sort_values("f1_mean", ascending=False).reset_index(drop=True)
 
 
-def summarize_input_comparison(cv_results_dict):
+def summarize_input_comparison(cv_message_only, cv_subject_message):
     """Tổng hợp kết quả CV cho Thực nghiệm 3 và tính chênh lệch từng fold tương ứng."""
     rows = []
-    for input_name, cv_out in cv_results_dict.items():
+    for input_name, cv_out in [
+        ("Message only", cv_message_only),
+        ("Subject + Message", cv_subject_message),
+    ]:
         rows.append({
             "Cấu hình đầu vào": input_name,
-            "f1_mean": float(np.mean(cv_out["test_f1"])),
-            "f1_std": float(np.std(cv_out["test_f1"])),
-            "precision_mean": float(np.mean(cv_out["test_precision"])),
-            "recall_mean": float(np.mean(cv_out["test_recall"])),
-            "accuracy_mean": float(np.mean(cv_out["test_accuracy"])),
-            "fold_f1_scores": [round(float(x), 4) for x in cv_out["test_f1"]],
+            "f1_mean": np.mean(cv_out["test_f1"]),
+            "f1_std": np.std(cv_out["test_f1"]),
+            "precision_mean": np.mean(cv_out["test_precision"]),
+            "recall_mean": np.mean(cv_out["test_recall"]),
+            "accuracy_mean": np.mean(cv_out["test_accuracy"]),
+            "fold_f1_scores": np.round(cv_out["test_f1"], 4).tolist(),
         })
     summary_df = pd.DataFrame(rows)
-
-    f1_message_only = cv_results_dict[INPUT_MESSAGE_ONLY]["test_f1"]
-    f1_subject_message = cv_results_dict[INPUT_SUBJECT_MESSAGE]["test_f1"]
-    fold_diffs = [
-        round(float(score_sm - score_msg), 4)
-        for score_sm, score_msg in zip(f1_subject_message, f1_message_only)
-    ]
+    fold_diffs = np.round(
+        cv_subject_message["test_f1"] - cv_message_only["test_f1"], 4
+    ).tolist()
     return summary_df, fold_diffs
 
 
@@ -87,18 +86,16 @@ def extract_top_coefficients(pipeline, top_n=20):
     tfidf = pipeline.named_steps["tfidf"]
     svm = pipeline.named_steps["svm"]
 
-    feature_names = tfidf.get_feature_names_out()
-    coefs = svm.coef_[0]
-    classes = list(svm.classes_)
-    intercept = float(svm.intercept_[0])
-
-    coef_df = pd.DataFrame({"feature": feature_names, "weight": coefs})
-    top_positive = coef_df.sort_values("weight", ascending=False).head(top_n).reset_index(drop=True)
-    top_negative = coef_df.sort_values("weight", ascending=True).head(top_n).reset_index(drop=True)
+    coef_df = pd.DataFrame({
+        "feature": tfidf.get_feature_names_out(),
+        "weight": svm.coef_[0],
+    })
+    top_positive = coef_df.nlargest(top_n, "weight").reset_index(drop=True)
+    top_negative = coef_df.nsmallest(top_n, "weight").reset_index(drop=True)
 
     return {
-        "classes": classes,
-        "intercept": intercept,
+        "classes": list(svm.classes_),
+        "intercept": float(svm.intercept_[0]),
         "top_positive": top_positive,
         "top_negative": top_negative,
     }

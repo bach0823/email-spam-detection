@@ -1,12 +1,9 @@
 """Các hàm tiền xử lý và làm sạch dữ liệu cho bài toán phát hiện email Spam."""
 
-import re
 import pandas as pd
 
 # Ánh xạ nhãn nhất quán cho toàn bộ pipeline: ham=0, spam=1 (lớp dương)
 LABEL_MAP = {"ham": 0, "spam": 1}
-
-WHITESPACE_PATTERN = re.compile(r"\s+")
 
 
 def load_raw_data(csv_path):
@@ -14,20 +11,15 @@ def load_raw_data(csv_path):
     return pd.read_csv(csv_path)
 
 
-def normalize_whitespace(text):
-    """Chuẩn hóa khoảng trắng liên tiếp thành một dấu cách và cắt khoảng trắng hai đầu."""
-    if pd.isna(text):
-        return ""
-    return WHITESPACE_PATTERN.sub(" ", str(text)).strip()
-
-
 def clean_text(text):
     """
     Làm sạch văn bản cơ bản cho TF-IDF.
-    Chỉ chuẩn hóa khoảng trắng và giữ nguyên các token gốc (kể cả '!', '$', 'http', 'www')
+    Chỉ chuẩn hóa khoảng trắng và giữ nguyên token gốc ('!', '$', 'http', 'www')
     vì dữ liệu Enron-Spam đã tách sẵn khoảng trắng quanh dấu câu.
     """
-    return normalize_whitespace(text)
+    if pd.isna(text):
+        return ""
+    return " ".join(str(text).split())
 
 
 def build_clean_dataset(raw_df):
@@ -35,44 +27,37 @@ def build_clean_dataset(raw_df):
     Thực hiện quy trình khử trùng lặp và chuẩn hóa tạo tập dữ liệu chuẩn.
 
     Trả về:
-        clean_df: DataFrame sạch gồm Subject, Message, Spam/Ham, label,
+        clean_df: DataFrame sạch gồm Subject, Message, Spam/Ham, Date, label,
                   text_message, text_subject_message.
         stats: Từ điển thống kê số lượng mẫu qua từng bước.
     """
     df = raw_df.copy()
     initial_rows = len(df)
 
-    # Điền NaN thành chuỗi rỗng sau khi đã thống kê ở bước EDA
-    df["subject_raw"] = df["Subject"].fillna("")
-    df["message_raw"] = df["Message"].fillna("")
-    df["subject_norm"] = df["subject_raw"].map(normalize_whitespace)
-    df["message_norm"] = df["message_raw"].map(normalize_whitespace)
-
-    # Phát hiện các nhóm (Subject, Message) có mâu thuẫn nhãn và loại bỏ minh bạch
-    label_nunique = df.groupby(["subject_norm", "message_norm"])["Spam/Ham"].transform("nunique")
-    conflict_rows = int((label_nunique > 1).sum())
-    df = df[label_nunique == 1].copy()
-
-    # Loại bỏ các bản sao trùng (Subject, Message) sau chuẩn hóa khoảng trắng
-    before_dedup = len(df)
-    df = df.drop_duplicates(subset=["subject_norm", "message_norm"], keep="first").copy()
-    dedup_removed = before_dedup - len(df)
-
-    # Loại bỏ các dòng không có cả Subject lẫn Message vì không mang thông tin văn bản
-    non_empty_mask = (df["subject_norm"] != "") | (df["message_norm"] != "")
-    empty_removed = int((~non_empty_mask).sum())
-    df = df[non_empty_mask].copy()
-
-    # Tạo hai cột văn bản đầu vào dùng chung cho các thực nghiệm
-    df["text_message"] = df["message_raw"].map(clean_text)
-    df["text_subject_message"] = (
-        df["subject_raw"].map(clean_text) + " " + df["text_message"]
-    ).str.strip()
-
+    # Mã hóa và kiểm tra nhãn trước khi gom nhóm để không bỏ sót nhãn NaN
     df["label"] = df["Spam/Ham"].map(LABEL_MAP)
     if df["label"].isna().any():
         raise ValueError("Phát hiện giá trị nhãn ngoài {'ham', 'spam'} trong dữ liệu.")
     df["label"] = df["label"].astype(int)
+
+    df["text_subject"] = df["Subject"].map(clean_text)
+    df["text_message"] = df["Message"].map(clean_text)
+    df["text_subject_message"] = (df["text_subject"] + " " + df["text_message"]).str.strip()
+
+    # Loại bỏ các nhóm (Subject, Message) có mâu thuẫn nhãn một cách minh bạch
+    label_nunique = df.groupby(["text_subject", "text_message"])["label"].transform("nunique")
+    conflict_rows = int((label_nunique > 1).sum())
+    df = df[label_nunique == 1]
+
+    # Loại bỏ các bản sao trùng (Subject, Message) sau chuẩn hóa khoảng trắng
+    before_dedup = len(df)
+    df = df.drop_duplicates(subset=["text_subject", "text_message"], keep="first")
+    dedup_removed = before_dedup - len(df)
+
+    # Loại bỏ các dòng không có cả Subject lẫn Message
+    non_empty_mask = df["text_subject_message"] != ""
+    empty_removed = int((~non_empty_mask).sum())
+    df = df[non_empty_mask]
 
     clean_df = df[
         ["Subject", "Message", "Spam/Ham", "Date", "label", "text_message", "text_subject_message"]

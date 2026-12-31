@@ -12,36 +12,28 @@ from sklearn.pipeline import Pipeline
 from sklearn.svm import LinearSVC
 
 RANDOM_STATE = 42
-TEST_SIZE = 0.2
-CV_FOLDS = 5
-
-INPUT_MESSAGE_ONLY = "Message only"
-INPUT_SUBJECT_MESSAGE = "Subject + Message"
-
-# Token pattern giữ lại dấu '!' và '$' làm token riêng bên cạnh từ thông thường
-TOKEN_PATTERN = r"(?u)\b\w\w+\b|[!$]"
 
 
-def split_train_test_indices(df, label_col="label", test_size=TEST_SIZE, random_state=RANDOM_STATE):
+def split_train_test_indices(df, label_col="label"):
     """Chia chỉ số train/test theo tỷ lệ 80/20 có phân tầng để dùng chung cho mọi thực nghiệm."""
-    train_idx, test_idx = train_test_split(
+    return train_test_split(
         df.index,
-        test_size=test_size,
+        test_size=0.2,
         stratify=df[label_col],
-        random_state=random_state,
+        random_state=RANDOM_STATE,
     )
-    return train_idx, test_idx
 
 
-def create_svm_pipeline(ngram_range=(1, 2), C=1.0, max_features=50000, max_iter=5000):
+def create_svm_pipeline(ngram_range=(1, 2), C=1.0, max_iter=5000):
     """Tạo Pipeline gồm TfidfVectorizer và LinearSVC để chống rò rỉ dữ liệu."""
     vectorizer = TfidfVectorizer(
         ngram_range=ngram_range,
         min_df=2,
         max_df=0.95,
-        max_features=max_features,
+        max_features=50000,
         sublinear_tf=True,
-        token_pattern=TOKEN_PATTERN,
+        # Giữ lại '!' và '$' làm token riêng bên cạnh từ thông thường
+        token_pattern=r"(?u)\b\w\w+\b|[!$]",
     )
     classifier = LinearSVC(
         C=C,
@@ -55,70 +47,44 @@ def create_svm_pipeline(ngram_range=(1, 2), C=1.0, max_features=50000, max_iter=
     ])
 
 
-def get_cv_splitter(n_splits=CV_FOLDS, random_state=RANDOM_STATE):
-    """Trả về bộ chia StratifiedKFold cố định để so sánh công bằng giữa các cấu hình."""
-    return StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=random_state)
-
-
-def run_ngram_c_grid_search(X_train, y_train, cv=None, max_iter=5000):
+def run_ngram_c_grid_search(X_train, y_train):
     """
-    Chạy lưới 10 cấu hình (2 N-gram x 5 giá trị C) bằng GridSearchCV trên tập train.
-    Dùng chung kết quả CV để rút trích Thực nghiệm 1 (N-gram), Thực nghiệm 2 (C) và lưới kết hợp.
+    Chạy lưới 10 cấu hình (2 N-gram x 5 giá trị C) bằng 5-fold StratifiedKFold trên tập train.
+    Dùng chung kết quả CV cho Thực nghiệm 1 (N-gram), Thực nghiệm 2 (C) và lưới kết hợp.
     """
-    if cv is None:
-        cv = get_cv_splitter()
-
-    base_pipeline = create_svm_pipeline(max_iter=max_iter)
+    cv_splitter = StratifiedKFold(n_splits=5, shuffle=True, random_state=RANDOM_STATE)
     param_grid = {
         "tfidf__ngram_range": [(1, 1), (1, 2)],
         "svm__C": [0.01, 0.1, 1.0, 10.0, 100.0],
     }
-    scoring = {
-        "f1": "f1",
-        "precision": "precision",
-        "recall": "recall",
-        "accuracy": "accuracy",
-    }
-
     grid_search = GridSearchCV(
-        estimator=base_pipeline,
+        estimator=create_svm_pipeline(),
         param_grid=param_grid,
-        scoring=scoring,
+        scoring=["f1", "precision", "recall", "accuracy"],
         refit="f1",
-        cv=cv,
+        cv=cv_splitter,
         n_jobs=-1,
-        return_train_score=False,
     )
     grid_search.fit(X_train, y_train)
     return grid_search
 
 
-def run_input_comparison_cv(
-    X_msg, X_subj_msg, y_train, ngram_range, C, cv=None, groups=None, max_iter=5000
-):
+def run_cv(X, y, ngram_range, C, groups=None):
     """
-    Thực nghiệm 3: So sánh Message-only và Subject + Message trên cùng cấu hình và cùng fold CV.
-    Nếu truyền groups, sử dụng cùng group splits (StratifiedGroupKFold).
+    Chạy 5-fold CV cho một cấu hình đầu vào; tự chọn StratifiedGroupKFold khi truyền groups.
     """
-    if cv is None:
-        cv = get_cv_splitter()
+    if groups is not None:
+        cv_splitter = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=RANDOM_STATE)
+    else:
+        cv_splitter = StratifiedKFold(n_splits=5, shuffle=True, random_state=RANDOM_STATE)
 
-    scoring = ["f1", "precision", "recall", "accuracy"]
-    results = {}
-
-    for input_name, X_data in [
-        (INPUT_MESSAGE_ONLY, X_msg),
-        (INPUT_SUBJECT_MESSAGE, X_subj_msg),
-    ]:
-        pipe = create_svm_pipeline(ngram_range=ngram_range, C=C, max_iter=max_iter)
-        cv_out = cross_validate(
-            pipe, X_data, y_train, cv=cv, groups=groups, scoring=scoring, n_jobs=-1
-        )
-        results[input_name] = cv_out
-
-    return results
-
-
-def get_group_cv_splitter(n_splits=CV_FOLDS, random_state=RANDOM_STATE):
-    """Trả về bộ chia StratifiedGroupKFold dùng cho kiểm chứng trùng lặp Message."""
-    return StratifiedGroupKFold(n_splits=n_splits, shuffle=True, random_state=random_state)
+    pipeline = create_svm_pipeline(ngram_range=ngram_range, C=C)
+    return cross_validate(
+        pipeline,
+        X,
+        y,
+        cv=cv_splitter,
+        groups=groups,
+        scoring=["f1", "precision", "recall", "accuracy"],
+        n_jobs=-1,
+    )
