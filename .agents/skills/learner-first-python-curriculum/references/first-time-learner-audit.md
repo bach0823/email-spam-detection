@@ -1,6 +1,6 @@
 # Rubric 6 Kiểm Toán First-Time Learner Comprehension
 
-Tài liệu này bổ sung cho kiểm định kỹ thuật (`audit_learner_first.mjs`), tập trung vào **khả năng tiếp thu thực tế của người lần đầu học** mà các script đếm từ khóa không thể đo được.
+Tài liệu này bổ sung cho kiểm định tự động (nếu dự án có), tập trung vào **khả năng tiếp thu thực tế của người lần đầu học** mà các script đếm từ khóa không thể đo được.
 
 ## A. First-time Learner Audit
 Khi đọc một thẻ với giả định "tôi chưa từng biết khái niệm này":
@@ -38,3 +38,17 @@ Phân loại mức độ dạy của từng khái niệm trong thẻ:
 ## F. Practical Comprehension Audit
 - Câu hỏi/bài tập đi kèm ngay sau thẻ có thực sự kiểm tra được người học hiểu cơ chế vừa giảng không, hay chỉ là câu nhớ mặt chữ / nhớ đáp án MCQ?
 - Khi trả lời sai, `explanation` có chỉ ra sai ở đâu và giải thích lại cơ chế không?
+
+## Kiểm chứng thực thi
+Không kết luận đạt chỉ dựa vào đếm keyword hay kiểm tra ID `prerequisites`.
+
+- Chạy mọi ví dụ trong một tiến trình Python (Matplotlib dùng backend `Agg`; trên Windows có
+  `memmap` thì dùng thư mục tạm với `ignore_cleanup_errors=True`). So `stdout`, `stderr`,
+  kiểu dữ liệu, ngoại lệ với output đã viết.
+- Ghi phiên bản khi hành vi phụ thuộc môi trường: `os.path.join` Windows vs Linux/macOS;
+  Pandas 3.x `str`/`datetime64[us]` vs 2.x `object`/`datetime64[ns]`; NumPy 2.x
+  `np.float64(...)`, `eig(...).eigenvalues`; `logging` ghi ra `stderr`;
+  `torch.amp.autocast("cuda")` cần GPU thật; `torch.load` mặc định `weights_only=True`
+  từ PyTorch 2.6.
+- Với hàm ngẫu nhiên và `time.time()`: cố định `seed`/`random_state` hoặc không coi output
+  là hằng số.
