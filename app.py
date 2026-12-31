@@ -6,21 +6,32 @@ import gradio as gr
 
 from src.preprocessing import clean_text
 
+# ---------------------------------------------------------------------------
+# 1. Nạp mô hình đã huấn luyện và lấy thông số hiển thị trên tiêu đề
+# ---------------------------------------------------------------------------
 MODEL_PATH = Path(__file__).resolve().parent / "models" / "spam_svm.pkl"
 pipeline = joblib.load(MODEL_PATH)
 
+# Truy xuất bước 'tfidf' và 'svm' đã đặt tên trong src/train.py
 MODEL_NGRAM_RANGE = pipeline.named_steps["tfidf"].ngram_range
 MODEL_C = pipeline.named_steps["svm"].C
 
+# ---------------------------------------------------------------------------
+# 2. Dữ liệu mẫu và cấu hình hiển thị thẻ kết quả
+# ---------------------------------------------------------------------------
 HAM_SAMPLE = (
     "Meeting schedule update",
     "Hi team, please find the updated schedule for tomorrow's meeting at 10:00 AM. Thanks.",
 )
 SPAM_SAMPLE = (
     "URGENT: Claim your FREE $500 reward now!",
-    "Congratulations! Visit http://example.com today to claim your cash prize! Limited time offer!!!",
+    (
+        "Congratulations! Visit http://example.com today to claim your cash prize! "
+        "Limited time offer!!!"
+    ),
 )
 
+# Mỗi trạng thái gồm: (lớp CSS màu sắc, nhãn badge, tiêu đề, mô tả ngắn)
 CARD_TEMPLATES = {
     "spam": (
         "result-card--spam",
@@ -48,15 +59,31 @@ CARD_TEMPLATES = {
     ),
 }
 
+# ---------------------------------------------------------------------------
+# 3. CSS tùy chỉnh cho bố cục 2 cột và thẻ kết quả
+# ---------------------------------------------------------------------------
 CUSTOM_CSS = """
-.gradio-container { max-width: 1080px !important; margin: 0 auto !important; }
-.main-columns { gap: 24px !important; align-items: flex-start !important; }
+/* Tinh chỉnh khung Gradio và bố cục 2 cột trên desktop */
+.gradio-container {
+    max-width: 1080px !important;
+    margin: 0 auto !important;
+}
+.main-columns {
+    gap: 24px !important;
+    align-items: flex-start !important;
+}
 .reset-btn button {
     background: #ffffff !important;
     border: 1px solid #d1d5db !important;
     color: #4b5563 !important;
 }
-.result-html-wrap, .result-html-wrap .prose { padding: 0 !important; margin: 0 !important; }
+.result-html-wrap,
+.result-html-wrap .prose {
+    padding: 0 !important;
+    margin: 0 !important;
+}
+
+/* Thẻ trạng thái kết quả và khối Điểm phân loại */
 .result-card {
     border-radius: 10px;
     padding: 20px 22px !important;
@@ -94,12 +121,17 @@ CUSTOM_CSS = """
 .score-value--spam { color: #b91c1c; }
 .score-value--ham { color: #15803d; }
 .score-caption { font-size: 0.88rem; color: #4b5563; margin: 0; }
+
+/* Xếp dọc thành 1 cột trên màn hình nhỏ (mobile) */
 @media (max-width: 900px) {
     .main-columns { flex-direction: column !important; }
 }
 """
 
 
+# ---------------------------------------------------------------------------
+# 4. Các hàm xử lý giao diện và dự đoán
+# ---------------------------------------------------------------------------
 def render_result(state, score=None):
     """Tạo HTML gộp cả thẻ kết quả và Điểm phân loại vào một khối duy nhất."""
     modifier, badge, title, desc = CARD_TEMPLATES[state]
@@ -116,30 +148,34 @@ def render_result(state, score=None):
     else:
         sign = "+" if score > 0 else ""
         score_text = f"{sign}{score:.4f}"
-        score_class = "score-value score-value--spam" if state == "spam" else "score-value score-value--ham"
+        if state == "spam":
+            score_class = "score-value score-value--spam"
+        else:
+            score_class = "score-value score-value--ham"
         caption = "> 0: thư rác · < 0: thư thường (không phải xác suất %)"
 
     return (
-        f'<div class="{card_class}">'
-        f'<span class="result-badge">{badge}</span>'
-        f'<div class="result-title">{title}</div>'
-        f'<p class="result-desc">{desc}</p>'
-        "</div>"
-        '<div class="score-block">'
-        '<div class="score-label">Điểm phân loại</div>'
-        f'<div class="{score_class}">{score_text}</div>'
-        f'<p class="score-caption">{caption}</p>'
+        f'<div class="{card_class}">\n'
+        f'  <span class="result-badge">{badge}</span>\n'
+        f'  <div class="result-title">{title}</div>\n'
+        f'  <p class="result-desc">{desc}</p>\n'
+        "</div>\n"
+        '<div class="score-block">\n'
+        '  <div class="score-label">Điểm phân loại</div>\n'
+        f'  <div class="{score_class}">{score_text}</div>\n'
+        f'  <p class="score-caption">{caption}</p>\n'
         "</div>"
     )
 
 
 def predict_email(subject, message):
-    """Tiền xử lý đầu vào giống lúc huấn luyện và suy luận một lần qua decision_function."""
+    """Tiền xử lý đầu vào giống lúc huấn luyện và suy luận qua decision_function."""
+    # Chuẩn hóa khoảng trắng và ghép Subject + Message giống bước huấn luyện mô hình
     combined_text = f"{clean_text(subject)} {clean_text(message)}".strip()
     if not combined_text:
         return render_result("error")
 
-    # Gọi decision_function một lần thay vì gọi thêm predict() (LinearSVC tách tại ngưỡng 0)
+    # Với ham=0, spam=1: điểm > 0 nghiêng về Spam, <= 0 nghiêng về Ham (tách tại ngưỡng 0)
     decision_score = float(pipeline.decision_function([combined_text])[0])
     state = "spam" if decision_score > 0 else "ham"
     return render_result(state, decision_score)
@@ -160,10 +196,14 @@ def reset_form():
     return "", "", render_result("idle")
 
 
+# ---------------------------------------------------------------------------
+# 5. Bố cục giao diện Gradio và gắn sự kiện nút bấm
+# ---------------------------------------------------------------------------
 with gr.Blocks(title="Phát hiện Email Spam (TF-IDF + LinearSVC)") as demo:
     gr.Markdown(
         "# Phát hiện Thư điện tử rác\n"
-        "Hệ thống phân loại email tự động thành thư rác và thư bình thường. **Chỉ hỗ trợ email tiếng Anh.**\n\n"
+        "Hệ thống phân loại email tự động thành thư rác và thư bình thường. "
+        "**Chỉ hỗ trợ email tiếng Anh.**\n\n"
         f"`TF-IDF (ngram_range={MODEL_NGRAM_RANGE}) · LinearSVC (C={MODEL_C}) · Enron-Spam`"
     )
 
@@ -204,7 +244,8 @@ with gr.Blocks(title="Phát hiện Email Spam (TF-IDF + LinearSVC)") as demo:
                 gr.Markdown(
                     "- **Điểm dương (`> 0`)**: mô hình nghiêng về **Thư rác**.\n"
                     "- **Điểm âm (`< 0`)**: mô hình nghiêng về **Thư thường**.\n"
-                    "- Giá trị càng xa `0` thể hiện mẫu càng nằm xa ranh giới phân loại theo hướng tương ứng.\n\n"
+                    "- Giá trị càng xa `0` thể hiện mẫu càng nằm xa ranh giới "
+                    "phân loại theo hướng tương ứng.\n\n"
                     "*Lưu ý:* Đây là điểm số nội bộ của mô hình, không phải xác suất `%`. "
                     "Ví dụ `+1.7781` không có nghĩa email có `177,81%` khả năng là thư rác."
                 )

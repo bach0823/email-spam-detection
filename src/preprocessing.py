@@ -40,30 +40,42 @@ def build_clean_dataset(raw_df):
         raise ValueError("Phát hiện giá trị nhãn ngoài {'ham', 'spam'} trong dữ liệu.")
     df["label"] = df["label"].astype(int)
 
+    # Tạo cột tạm text_subject để kiểm tra trùng (Subject, Message), sau đó bỏ khỏi đầu ra
     df["text_subject"] = df["Subject"].map(clean_text)
     df["text_message"] = df["Message"].map(clean_text)
-    df["text_subject_message"] = (df["text_subject"] + " " + df["text_message"]).str.strip()
+    df["text_subject_message"] = (
+        df["text_subject"] + " " + df["text_message"]
+    ).str.strip()
 
-    # Tìm và loại bỏ các nhóm (Subject, Message) có nhiều hơn 1 nhãn khác nhau
+    # Tìm các cặp (Subject, Message) có >1 nhãn khác nhau và loại bỏ toàn bộ nhóm mâu thuẫn
     group_label_counts = df.groupby(["text_subject", "text_message"])["label"].nunique()
     conflict_keys = group_label_counts[group_label_counts > 1].index
-    is_conflict = df.set_index(["text_subject", "text_message"]).index.isin(conflict_keys)
+    # Dùng set_index tạm để so khớp đồng thời 2 cột với danh sách cặp khóa mâu thuẫn
+    pair_index = df.set_index(["text_subject", "text_message"]).index
+    is_conflict = pair_index.isin(conflict_keys)
     conflict_rows = int(is_conflict.sum())
     df = df[~is_conflict]
 
-    # Loại bỏ các bản sao trùng (Subject, Message) sau chuẩn hóa khoảng trắng
+    # Đã loại hết nhóm mâu thuẫn nhãn nên các bản sao còn lại cùng nhãn, giữ bản đầu tiên
     before_dedup = len(df)
     df = df.drop_duplicates(subset=["text_subject", "text_message"], keep="first")
     dedup_removed = before_dedup - len(df)
 
-    # Loại bỏ các dòng không có cả Subject lẫn Message
+    # Loại các dòng không có cả Subject lẫn Message (sau khi ghép và strip vẫn rỗng)
     non_empty_mask = df["text_subject_message"] != ""
     empty_removed = int((~non_empty_mask).sum())
     df = df[non_empty_mask]
 
-    clean_df = df[
-        ["Subject", "Message", "Spam/Ham", "Date", "label", "text_message", "text_subject_message"]
-    ].reset_index(drop=True)
+    keep_columns = [
+        "Subject",
+        "Message",
+        "Spam/Ham",
+        "Date",
+        "label",
+        "text_message",
+        "text_subject_message",
+    ]
+    clean_df = df[keep_columns].reset_index(drop=True)
 
     stats = {
         "initial_rows": initial_rows,

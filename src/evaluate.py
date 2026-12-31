@@ -13,7 +13,7 @@ from sklearn.metrics import (
 
 
 def summarize_grid_search_results(grid_search):
-    """Chuyển kết quả GridSearchCV thành bảng tóm tắt kèm điểm từng fold."""
+    """Chuyển kết quả cv_results_ của GridSearchCV thành bảng tóm tắt kèm điểm từng fold."""
     cv_results = grid_search.cv_results_
     n_splits = grid_search.n_splits_
     rows = []
@@ -25,13 +25,14 @@ def summarize_grid_search_results(grid_search):
             fold_f1.append(round(fold_score, 4))
 
         rows.append({
+            # Ép sang chuỗi để hiển thị gọn tuple (1, 1) / (1, 2) trong bảng
             "ngram_range": str(cv_results["param_tfidf__ngram_range"][idx]),
             "C": float(cv_results["param_svm__C"][idx]),
-            "f1_mean": float(cv_results["mean_test_f1"][idx]),
-            "f1_std": float(cv_results["std_test_f1"][idx]),
-            "precision_mean": float(cv_results["mean_test_precision"][idx]),
-            "recall_mean": float(cv_results["mean_test_recall"][idx]),
-            "accuracy_mean": float(cv_results["mean_test_accuracy"][idx]),
+            "f1_mean": round(float(cv_results["mean_test_f1"][idx]), 4),
+            "f1_std": round(float(cv_results["std_test_f1"][idx]), 4),
+            "precision_mean": round(float(cv_results["mean_test_precision"][idx]), 4),
+            "recall_mean": round(float(cv_results["mean_test_recall"][idx]), 4),
+            "accuracy_mean": round(float(cv_results["mean_test_accuracy"][idx]), 4),
             "fold_f1_scores": fold_f1,
         })
 
@@ -40,7 +41,10 @@ def summarize_grid_search_results(grid_search):
 
 
 def summarize_input_comparison(cv_message_only, cv_subject_message):
-    """Tổng hợp kết quả CV cho Thực nghiệm 3 và tính chênh lệch từng fold tương ứng."""
+    """
+    Tổng hợp kết quả CV cho Thực nghiệm 3.
+    Trả về (summary_df, fold_diffs) với fold_diffs = F1(Subject + Message) - F1(Message only).
+    """
     rows = []
     for input_name, cv_out in [
         ("Message only", cv_message_only),
@@ -49,24 +53,30 @@ def summarize_input_comparison(cv_message_only, cv_subject_message):
         fold_f1 = [round(float(score), 4) for score in cv_out["test_f1"]]
         rows.append({
             "Cấu hình đầu vào": input_name,
-            "f1_mean": float(np.mean(cv_out["test_f1"])),
-            "f1_std": float(np.std(cv_out["test_f1"])),
-            "precision_mean": float(np.mean(cv_out["test_precision"])),
-            "recall_mean": float(np.mean(cv_out["test_recall"])),
-            "accuracy_mean": float(np.mean(cv_out["test_accuracy"])),
+            "f1_mean": round(float(np.mean(cv_out["test_f1"])), 4),
+            "f1_std": round(float(np.std(cv_out["test_f1"])), 4),
+            "precision_mean": round(float(np.mean(cv_out["test_precision"])), 4),
+            "recall_mean": round(float(np.mean(cv_out["test_recall"])), 4),
+            "accuracy_mean": round(float(np.mean(cv_out["test_accuracy"])), 4),
             "fold_f1_scores": fold_f1,
         })
 
     summary_df = pd.DataFrame(rows)
     fold_diffs = []
-    for score_sm, score_msg in zip(cv_subject_message["test_f1"], cv_message_only["test_f1"]):
+    for score_sm, score_msg in zip(
+        cv_subject_message["test_f1"], cv_message_only["test_f1"]
+    ):
         fold_diffs.append(round(float(score_sm - score_msg), 4))
     return summary_df, fold_diffs
 
 
 def evaluate_on_test(pipeline, X_test, y_test):
-    """Đánh giá mô hình cuối cùng trên tập test (chỉ chạy đúng một lần)."""
+    """
+    Đánh giá mô hình cuối cùng trên tập test (chỉ chạy đúng một lần).
+    Trả về (metrics, cm, y_pred, decision_scores) với cm theo thứ tự [0=ham, 1=spam].
+    """
     y_pred = pipeline.predict(X_test)
+    # LinearSVC không có predict_proba(), dùng decision_function (khoảng cách có dấu) để tính ROC-AUC
     decision_scores = pipeline.decision_function(X_test)
 
     metrics = {
@@ -83,17 +93,22 @@ def evaluate_on_test(pipeline, X_test, y_test):
 def extract_top_coefficients(pipeline, top_n=20):
     """
     Trích xuất Top N đặc trưng có trọng số dương cao nhất và âm thấp nhất từ LinearSVC.
-    Kiểm tra classes_ để xác nhận chiều dấu (ham=0, spam=1).
+    Với classes_ = [0, 1] (0=ham, 1=spam), trọng số dương nghiêng về Spam và âm nghiêng về Ham.
     """
     tfidf = pipeline.named_steps["tfidf"]
     svm = pipeline.named_steps["svm"]
 
+    # Với phân loại nhị phân, svm.coef_ có kích thước (1, số_đặc_trưng) nên lấy hàng [0]
     coef_df = pd.DataFrame({
         "feature": tfidf.get_feature_names_out(),
         "weight": svm.coef_[0],
     })
-    top_positive = coef_df.sort_values("weight", ascending=False).head(top_n).reset_index(drop=True)
-    top_negative = coef_df.sort_values("weight", ascending=True).head(top_n).reset_index(drop=True)
+    top_positive = (
+        coef_df.sort_values("weight", ascending=False).head(top_n).reset_index(drop=True)
+    )
+    top_negative = (
+        coef_df.sort_values("weight", ascending=True).head(top_n).reset_index(drop=True)
+    )
 
     return {
         "classes": list(svm.classes_),
