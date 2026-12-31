@@ -22,6 +22,9 @@ Kiểm tra file tồn tại trước khi dùng. Dự án khác thì viết adapt
   Không gắn `mastered` chỉ vì một câu đúng hay một lần chuyển thẻ.
 - Gắn `[Mở rộng]` là `Extension` trong `docs/curriculum_coverage_matrix.md`.
 
+- Trường câu hỏi: `prompt`, `codeSnippet`, `codeTemplate`, `options`, `correctLines`,
+  `explanation`. Soát khái niệm chưa dạy ở mọi trường này.
+
 ## Kiểm tra bao phủ (Stage 0–8)
 - Không dùng `docs/curriculum_coverage_matrix.md` làm bằng chứng duy nhất; đối chiếu tài liệu
   thư viện, tác vụ thực tế và code/bài tập chạy được.

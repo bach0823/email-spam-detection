@@ -28,7 +28,7 @@ description: >-
 | File | Đọc khi |
 |---|---|
 | [concept-dependency-graph.md](./references/concept-dependency-graph.md) | Sắp thứ tự bài Python thuần (A2, B1) |
-| [python-scope.md](./references/intermediate-python-scope.md) | Chốt phạm vi Core / Extension (A2) |
+| [intermediate-python-scope.md](./references/intermediate-python-scope.md) | Chốt phạm vi Core / Extension (A2) |
 | [notebook-reading-stage-criteria.md](./references/notebook-reading-stage-criteria.md) | Bài đọc hiểu notebook (bắt buộc đọc trước khi viết) |
 | [missing-data-multi-approach-example.md](./references/missing-data-multi-approach-example.md) | Một vấn đề có nhiều cách xử lý |
 | [title-to-content-rubric.md](./references/title-to-content-rubric.md) | Viết hoặc kiểm tra thẻ (A4, B2, C2) |

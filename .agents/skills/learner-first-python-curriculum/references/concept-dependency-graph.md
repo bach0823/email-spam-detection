@@ -72,5 +72,5 @@ Không chỉ kiểm tra trường `prerequisites: string[]`. Mọi ví dụ th�
 ## 3. Quy tắc kiểm định bắt buộc
 
 1. **Ví dụ thẻ ở Stage 0–1 chỉ dùng Python thuần** và chỉ dùng các nút đứng **trước hoặc bằng** nút hiện tại trong đồ thị trên.
-2. **Mỗi câu hỏi** phải kiểm tra tất cả token/API trong `prompt`, `codeSnippet`, `codeTemplate`, `options`, `correctLines`, `explanation` so với danh sách khái niệm đã mở khóa tính tới thời điểm câu hỏi xuất hiện.
+2. **Mỗi câu hỏi** phải kiểm tra tất cả token/API trong đề, code, lựa chọn, đáp án và giải thích so với danh sách khái niệm đã mở khóa tính tới thời điểm câu hỏi xuất hiện.
 3. **Không dùng `explanation` để dạy kiến thức mới** chưa xuất hiện ở thẻ hiện tại hoặc các thẻ trước đó.

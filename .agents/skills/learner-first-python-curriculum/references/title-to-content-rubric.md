@@ -3,6 +3,11 @@
 - **Chặng dạy code (Stage 0–8):** Bảo đảm mọi lời hứa trong tiêu đề (`term`) được giảng trong `meaning`, có ví dụ code chạy được và có bài tập kiểm tra.
 - **Chặng đọc hiểu notebook (Stage 9):** Chỉ yêu cầu **mọi ý nêu trong tiêu đề (`term`) được giải thích đầy đủ trong `meaning`**; không bắt buộc ví dụ code, output hay bài tập.
 
+> **Tên trường bên dưới theo dự án app cũ.** Dự án khác thì hiểu theo vai trò: `term` là tiêu đề,
+> `meaning` là phần giải thích chính, `exampleFromNotebook`/`exampleOutput` là ví dụ và output,
+> `dataMechanism` là mô tả cơ chế, `beginnerGotcha` là lỗi dễ mắc. Không tự thêm các trường này
+> vào định dạng của dự án khác.
+
 ## 1. Quy trình kiểm tra 5 bước cho mỗi Flashcard (áp dụng Stage 0–8)
 
 Với từng thành phần $C_i$ được nêu trong `term` (tách theo dấu phẩy, `&`, `/`, `vs`, hoặc tên hàm/từ khóa):
@@ -13,7 +18,7 @@ Với từng thành phần $C_i$ được nêu trong `term` (tách theo dấu ph
 | **2. Ví dụ cụ thể** | $C_i$ được gọi hoặc sử dụng rõ ràng trong `exampleFromNotebook`. | Ví dụ chỉ minh họa 1–2 hàm trong khi tiêu đề liệt kê 4–5 hàm. |
 | **3. Cơ chế & Output** | `dataMechanism` và `exampleOutput` cho thấy kết quả trước → sau của $C_i$. | Không có output hoặc output không thể hiện tác dụng của $C_i$. |
 | **4. Trường hợp dễ sai** | `beginnerGotcha` nêu ít nhất 1 bẫy thực tế liên quan tới thẻ (hoặc ranh giới giữa cặp đối chiếu). | Bẫy nói về chủ đề khác hoặc chỉ lặp lại định nghĩa. |
-| **5. Kiểm tra vận dụng** | Có ít nhất 1 câu hỏi (`mcq`/`fill_blank`/`reorder`) kiểm tra cách dùng đúng của $C_i$ (không ép quota cố định, nhưng không để thành phần tiêu đề hoàn toàn vắng mặt ở phần thực hành của bài). | Tiêu đề dạy cặp đối chiếu A vs B nhưng toàn bộ bài tập chỉ hỏi A. |
+| **5. Kiểm tra vận dụng** | Nếu bài có quiz, $C_i$ thuộc mục tiêu cần kiểm tra được hỏi trực tiếp hoặc dùng trong một câu (theo [quiz-authoring.md](./quiz-authoring.md), không quota). | Tiêu đề dạy cặp đối chiếu A vs B nhưng toàn bộ bài tập chỉ hỏi A. |
 
 ## 2. Dấu hiệu bắt buộc phải tách thẻ
 
