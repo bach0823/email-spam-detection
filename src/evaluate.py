@@ -14,28 +14,28 @@ from sklearn.metrics import (
 
 def summarize_grid_search_results(grid_search):
     """Chuyển kết quả GridSearchCV thành bảng tóm tắt kèm điểm từng fold."""
-    cv_results_df = pd.DataFrame(grid_search.cv_results_)
-    fold_f1_cols = [f"split{i}_test_f1" for i in range(grid_search.n_splits_)]
+    cv_results = grid_search.cv_results_
+    n_splits = grid_search.n_splits_
+    rows = []
 
-    summary_df = cv_results_df[[
-        "param_tfidf__ngram_range",
-        "param_svm__C",
-        "mean_test_f1",
-        "std_test_f1",
-        "mean_test_precision",
-        "mean_test_recall",
-        "mean_test_accuracy",
-    ]].rename(columns={
-        "param_tfidf__ngram_range": "ngram_range",
-        "param_svm__C": "C",
-        "mean_test_f1": "f1_mean",
-        "std_test_f1": "f1_std",
-        "mean_test_precision": "precision_mean",
-        "mean_test_recall": "recall_mean",
-        "mean_test_accuracy": "accuracy_mean",
-    })
-    summary_df["ngram_range"] = summary_df["ngram_range"].astype(str)
-    summary_df["fold_f1_scores"] = cv_results_df[fold_f1_cols].round(4).values.tolist()
+    for idx in range(len(cv_results["params"])):
+        fold_f1 = []
+        for fold_idx in range(n_splits):
+            fold_score = float(cv_results[f"split{fold_idx}_test_f1"][idx])
+            fold_f1.append(round(fold_score, 4))
+
+        rows.append({
+            "ngram_range": str(cv_results["param_tfidf__ngram_range"][idx]),
+            "C": float(cv_results["param_svm__C"][idx]),
+            "f1_mean": float(cv_results["mean_test_f1"][idx]),
+            "f1_std": float(cv_results["std_test_f1"][idx]),
+            "precision_mean": float(cv_results["mean_test_precision"][idx]),
+            "recall_mean": float(cv_results["mean_test_recall"][idx]),
+            "accuracy_mean": float(cv_results["mean_test_accuracy"][idx]),
+            "fold_f1_scores": fold_f1,
+        })
+
+    summary_df = pd.DataFrame(rows)
     return summary_df.sort_values("f1_mean", ascending=False).reset_index(drop=True)
 
 
@@ -46,19 +46,21 @@ def summarize_input_comparison(cv_message_only, cv_subject_message):
         ("Message only", cv_message_only),
         ("Subject + Message", cv_subject_message),
     ]:
+        fold_f1 = [round(float(score), 4) for score in cv_out["test_f1"]]
         rows.append({
             "Cấu hình đầu vào": input_name,
-            "f1_mean": np.mean(cv_out["test_f1"]),
-            "f1_std": np.std(cv_out["test_f1"]),
-            "precision_mean": np.mean(cv_out["test_precision"]),
-            "recall_mean": np.mean(cv_out["test_recall"]),
-            "accuracy_mean": np.mean(cv_out["test_accuracy"]),
-            "fold_f1_scores": np.round(cv_out["test_f1"], 4).tolist(),
+            "f1_mean": float(np.mean(cv_out["test_f1"])),
+            "f1_std": float(np.std(cv_out["test_f1"])),
+            "precision_mean": float(np.mean(cv_out["test_precision"])),
+            "recall_mean": float(np.mean(cv_out["test_recall"])),
+            "accuracy_mean": float(np.mean(cv_out["test_accuracy"])),
+            "fold_f1_scores": fold_f1,
         })
+
     summary_df = pd.DataFrame(rows)
-    fold_diffs = np.round(
-        cv_subject_message["test_f1"] - cv_message_only["test_f1"], 4
-    ).tolist()
+    fold_diffs = []
+    for score_sm, score_msg in zip(cv_subject_message["test_f1"], cv_message_only["test_f1"]):
+        fold_diffs.append(round(float(score_sm - score_msg), 4))
     return summary_df, fold_diffs
 
 
@@ -90,8 +92,8 @@ def extract_top_coefficients(pipeline, top_n=20):
         "feature": tfidf.get_feature_names_out(),
         "weight": svm.coef_[0],
     })
-    top_positive = coef_df.nlargest(top_n, "weight").reset_index(drop=True)
-    top_negative = coef_df.nsmallest(top_n, "weight").reset_index(drop=True)
+    top_positive = coef_df.sort_values("weight", ascending=False).head(top_n).reset_index(drop=True)
+    top_negative = coef_df.sort_values("weight", ascending=True).head(top_n).reset_index(drop=True)
 
     return {
         "classes": list(svm.classes_),

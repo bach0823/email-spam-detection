@@ -44,10 +44,12 @@ def build_clean_dataset(raw_df):
     df["text_message"] = df["Message"].map(clean_text)
     df["text_subject_message"] = (df["text_subject"] + " " + df["text_message"]).str.strip()
 
-    # Loại bỏ các nhóm (Subject, Message) có mâu thuẫn nhãn một cách minh bạch
-    label_nunique = df.groupby(["text_subject", "text_message"])["label"].transform("nunique")
-    conflict_rows = int((label_nunique > 1).sum())
-    df = df[label_nunique == 1]
+    # Tìm và loại bỏ các nhóm (Subject, Message) có nhiều hơn 1 nhãn khác nhau
+    group_label_counts = df.groupby(["text_subject", "text_message"])["label"].nunique()
+    conflict_keys = group_label_counts[group_label_counts > 1].index
+    is_conflict = df.set_index(["text_subject", "text_message"]).index.isin(conflict_keys)
+    conflict_rows = int(is_conflict.sum())
+    df = df[~is_conflict]
 
     # Loại bỏ các bản sao trùng (Subject, Message) sau chuẩn hóa khoảng trắng
     before_dedup = len(df)
