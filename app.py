@@ -24,8 +24,11 @@ SAMPLE_EMAILS = {
 }
 
 CUSTOM_CSS = """
-.gradio-container {
-    max-width: 1120px !important;
+body .gradio-container,
+.gradio-container,
+.gradio-container .contain {
+    max-width: 1080px !important;
+    width: 100% !important;
     margin: 0 auto !important;
 }
 .app-header {
@@ -50,6 +53,22 @@ CUSTOM_CSS = """
 .sample-btn button {
     font-size: 0.88rem !important;
     font-weight: 500 !important;
+    white-space: nowrap !important;
+}
+.btn-row {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    gap: 10px !important;
+}
+.btn-row > * {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+}
+.result-html-wrap,
+.result-html-wrap .prose,
+.result-html-wrap > div {
+    padding: 0 !important;
+    margin: 0 !important;
 }
 .result-card {
     border-radius: 10px;
@@ -104,9 +123,54 @@ CUSTOM_CSS = """
     margin: 0;
     color: #4b5563;
 }
+.main-columns {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: flex-start !important;
+    gap: 20px !important;
+}
+.main-columns > * {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+}
+.score-block {
+    margin: 14px 0 6px 0;
+    padding: 4px 2px;
+}
+.score-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #6b7280;
+    margin: 0 0 4px 0;
+}
+.score-value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    margin: 0 0 4px 0;
+    color: #9ca3af;
+}
+.score-value--spam {
+    color: #b91c1c;
+}
+.score-value--ham {
+    color: #15803d;
+}
+.score-caption {
+    font-size: 0.88rem;
+    color: #6b7280;
+    margin: 0;
+}
 @media (max-width: 900px) {
     .main-columns {
         flex-direction: column !important;
+    }
+    .main-columns > * {
+        width: 100% !important;
     }
 }
 """
@@ -147,6 +211,29 @@ def render_result_card(state):
     )
 
 
+def render_score_block(score=None, state="idle"):
+    """Tạo khối typography hiển thị Decision Score (không dùng kiểu ô nhập liệu)."""
+    if score is None:
+        caption = "Chưa thể tính điểm khi thiếu nội dung." if state == "error" else "Hiển thị sau khi nhấn Kiểm tra."
+        return (
+            '<div class="score-block">'
+            '<div class="score-label">Điểm phân loại (Decision Score)</div>'
+            '<div class="score-value">—</div>'
+            f'<p class="score-caption">{caption}</p>'
+            "</div>"
+        )
+
+    value_class = "score-value--spam" if state == "spam" else "score-value--ham"
+    direction = "Nghiêng về Spam (&gt; 0)" if state == "spam" else "Nghiêng về Ham (&lt; 0)"
+    return (
+        '<div class="score-block">'
+        '<div class="score-label">Điểm phân loại (Decision Score)</div>'
+        f'<div class="score-value {value_class}">{score:+.4f}</div>'
+        f'<p class="score-caption">{direction} · Không phải xác suất %</p>'
+        "</div>"
+    )
+
+
 def predict_email(subject, message):
     """Tiền xử lý đầu vào giống lúc huấn luyện và trả về thẻ kết quả cùng điểm phân loại."""
     subject_clean = clean_text(subject)
@@ -154,24 +241,24 @@ def predict_email(subject, message):
     combined_text = f"{subject_clean} {message_clean}".strip()
 
     if not combined_text:
-        return render_result_card("error"), ""
+        return render_result_card("error"), render_score_block(None, "error")
 
     pred_label = int(pipeline.predict([combined_text])[0])
     decision_score = float(pipeline.decision_function([combined_text])[0])
 
     state = "spam" if pred_label == 1 else "ham"
-    return render_result_card(state), f"{decision_score:+.4f}"
+    return render_result_card(state), render_score_block(decision_score, state)
 
 
 def load_sample(sample_name):
     """Nạp nhanh nội dung mẫu thử vào hai ô nhập liệu và xóa kết quả cũ."""
     subj, msg = SAMPLE_EMAILS[sample_name]
-    return subj, msg, render_result_card("idle"), ""
+    return subj, msg, render_result_card("idle"), render_score_block(None, "idle")
 
 
 def reset_form():
     """Đặt lại toàn bộ ô nhập liệu và kết quả về trạng thái ban đầu."""
-    return "", "", render_result_card("idle"), ""
+    return "", "", render_result_card("idle"), render_score_block(None, "idle")
 
 
 with gr.Blocks(title="Phát hiện Email Spam (TF-IDF + LinearSVC)") as demo:
@@ -196,36 +283,38 @@ with gr.Blocks(title="Phát hiện Email Spam (TF-IDF + LinearSVC)") as demo:
                 placeholder="Nhập nội dung email...",
                 lines=8,
             )
-            with gr.Row():
-                predict_btn = gr.Button("Kiểm tra", variant="primary")
-                reset_btn = gr.Button("Đặt lại", variant="secondary")
+            with gr.Row(elem_classes=["btn-row"]):
+                predict_btn = gr.Button("Kiểm tra", variant="primary", min_width=0)
+                reset_btn = gr.Button("Đặt lại", variant="secondary", min_width=0)
 
             gr.Markdown("**Thử nhanh với email mẫu**", elem_classes=["sample-heading"])
-            with gr.Row():
+            with gr.Row(elem_classes=["btn-row"]):
                 ham_btn = gr.Button(
                     "Mẫu Ham (Nội bộ)",
                     variant="secondary",
                     size="sm",
+                    min_width=0,
                     elem_classes=["sample-btn"],
                 )
                 spam_btn = gr.Button(
                     "Mẫu Spam (Quảng cáo)",
                     variant="secondary",
                     size="sm",
+                    min_width=0,
                     elem_classes=["sample-btn"],
                 )
 
         with gr.Column(scale=1):
             gr.Markdown("### 02 · Kết quả")
-            result_card = gr.HTML(value=render_result_card("idle"))
-            result_score = gr.Textbox(
-                label="Điểm phân loại",
-                value="",
-                placeholder="Hiển thị sau khi nhấn Kiểm tra",
-                lines=1,
-                interactive=False,
+            result_card = gr.HTML(
+                value=render_result_card("idle"),
+                elem_classes=["result-html-wrap"],
             )
-            with gr.Accordion("Điểm phân loại là gì?", open=False):
+            result_score = gr.HTML(
+                value=render_score_block(None, "idle"),
+                elem_classes=["result-html-wrap"],
+            )
+            with gr.Accordion("ℹ️ Điểm phân loại là gì?", open=False):
                 gr.Markdown(
                     "- **Điểm dương (`+`)**: mô hình nghiêng về **Spam**.\n"
                     "- **Điểm âm (`-`)**: mô hình nghiêng về **Ham**.\n"
