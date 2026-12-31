@@ -1,7 +1,13 @@
 """Các hàm xây dựng Pipeline, chia dữ liệu và chạy thực nghiệm CV cho Linear SVM."""
 
 from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.model_selection import GridSearchCV, StratifiedKFold, cross_validate, train_test_split
+from sklearn.model_selection import (
+    GridSearchCV,
+    StratifiedGroupKFold,
+    StratifiedKFold,
+    cross_validate,
+    train_test_split,
+)
 from sklearn.pipeline import Pipeline
 from sklearn.svm import LinearSVC
 
@@ -87,9 +93,12 @@ def run_ngram_c_grid_search(X_train, y_train, cv=None, max_iter=5000):
     return grid_search
 
 
-def run_input_comparison_cv(X_msg, X_subj_msg, y_train, ngram_range, C, cv=None, max_iter=5000):
+def run_input_comparison_cv(
+    X_msg, X_subj_msg, y_train, ngram_range, C, cv=None, groups=None, max_iter=5000
+):
     """
     Thực nghiệm 3: So sánh Message-only và Subject + Message trên cùng cấu hình và cùng fold CV.
+    Nếu truyền groups, sử dụng cùng group splits (StratifiedGroupKFold).
     """
     if cv is None:
         cv = get_cv_splitter()
@@ -102,7 +111,14 @@ def run_input_comparison_cv(X_msg, X_subj_msg, y_train, ngram_range, C, cv=None,
         (INPUT_SUBJECT_MESSAGE, X_subj_msg),
     ]:
         pipe = create_svm_pipeline(ngram_range=ngram_range, C=C, max_iter=max_iter)
-        cv_out = cross_validate(pipe, X_data, y_train, cv=cv, scoring=scoring, n_jobs=-1)
+        cv_out = cross_validate(
+            pipe, X_data, y_train, cv=cv, groups=groups, scoring=scoring, n_jobs=-1
+        )
         results[input_name] = cv_out
 
     return results
+
+
+def get_group_cv_splitter(n_splits=CV_FOLDS, random_state=RANDOM_STATE):
+    """Trả về bộ chia StratifiedGroupKFold dùng cho kiểm chứng trùng lặp Message."""
+    return StratifiedGroupKFold(n_splits=n_splits, shuffle=True, random_state=random_state)

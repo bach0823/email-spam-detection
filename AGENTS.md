@@ -84,12 +84,13 @@ Theo thông tin đã xác minh từ repository:
 | Tổng số email | 33.716 |
 | Spam | 17.171 |
 | Ham | 16.545 |
-| Số cột | 4 |
+| Số cột | 5 |
 
 Các cột:
 
 | Cột | Ý nghĩa |
 |---|---|
+| `Message ID` | Mã định danh dòng trong file CSV gốc (không dùng làm đặc trưng và không giữ trong tập dữ liệu mô hình) |
 | `Subject` | Tiêu đề email |
 | `Message` | Nội dung email |
 | `Spam/Ham` | Nhãn phân loại |
@@ -99,11 +100,10 @@ Giá trị nhãn dự kiến:
 - `spam`
 - `ham`
 
-Chú ý: Tên cột nhãn thực tế là `Spam/Ham`, không phải `Label`.
+Chú ý: Tên cột nhãn thực tế là `Spam/Ham`, không phải `Label`. Cột `Message ID` chỉ có trong CSV gốc và bị loại bỏ ở bước tiền xử lý vì không mang ý nghĩa ngữ nghĩa cần học.
 
 Dataset không có các trường:
 - `Sender`
-- `Message ID`
 - `Thread_ID`
 
 Các thông tin trên phải được kiểm tra lại khi tải file thực tế. Không được tự giả định cấu trúc của một bản CSV khác giống hoàn toàn với thông tin này.
