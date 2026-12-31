@@ -1,0 +1,10 @@
+# Dữ liệu CSV/ZIP dung lượng lớn (tải từ nguồn Enron-Spam và sinh lại bằng notebook 01)
+data/raw/*.csv
+data/raw/*.zip
+data/processed/*.csv
+
+# Cache Python, Jupyter và Gradio
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.gradio/

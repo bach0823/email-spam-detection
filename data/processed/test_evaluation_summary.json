@@ -1,0 +1,180 @@
+{
+  "test_size": 6028,
+  "metrics": {
+    "accuracy": 0.9930325149303252,
+    "precision_spam": 0.9887525562372188,
+    "recall_spam": 0.9969072164948454,
+    "f1_spam": 0.9928131416837782,
+    "roc_auc": 0.9995167181359097
+  },
+  "confusion_matrix": {
+    "tn": 3085,
+    "fp": 33,
+    "fn": 9,
+    "tp": 2901
+  },
+  "top_positive_spam_features": [
+    {
+      "feature": "2004",
+      "weight": 2.16966061865163
+    },
+    {
+      "feature": "your",
+      "weight": 2.0712712238755002
+    },
+    {
+      "feature": "2005",
+      "weight": 1.9709213664440652
+    },
+    {
+      "feature": "mobile",
+      "weight": 1.8867307085892866
+    },
+    {
+      "feature": "!",
+      "weight": 1.6938737907368715
+    },
+    {
+      "feature": "remove",
+      "weight": 1.6768927195525256
+    },
+    {
+      "feature": "http",
+      "weight": 1.6626336349723818
+    },
+    {
+      "feature": "software",
+      "weight": 1.6300697534956259
+    },
+    {
+      "feature": "no",
+      "weight": 1.621041960418904
+    },
+    {
+      "feature": "hello",
+      "weight": 1.4886353208891208
+    },
+    {
+      "feature": "site",
+      "weight": 1.430455155627642
+    },
+    {
+      "feature": "here",
+      "weight": 1.3940054883838124
+    },
+    {
+      "feature": "you",
+      "weight": 1.272212090705101
+    },
+    {
+      "feature": "life",
+      "weight": 1.248626277333941
+    },
+    {
+      "feature": "money",
+      "weight": 1.239492477324686
+    },
+    {
+      "feature": "online",
+      "weight": 1.220370083493551
+    },
+    {
+      "feature": "our",
+      "weight": 1.0911180324599101
+    },
+    {
+      "feature": "goodbye",
+      "weight": 1.0860789806136406
+    },
+    {
+      "feature": "body",
+      "weight": 1.053763056970604
+    },
+    {
+      "feature": "email",
+      "weight": 1.047977530779119
+    }
+  ],
+  "top_negative_ham_features": [
+    {
+      "feature": "enron",
+      "weight": -4.4973512018736885
+    },
+    {
+      "feature": "vince",
+      "weight": -3.103733693359624
+    },
+    {
+      "feature": "louise",
+      "weight": -2.680161896744572
+    },
+    {
+      "feature": "thanks",
+      "weight": -2.508424859132056
+    },
+    {
+      "feature": "2000",
+      "weight": -1.9572109948344711
+    },
+    {
+      "feature": "2001",
+      "weight": -1.883050172948441
+    },
+    {
+      "feature": "713",
+      "weight": -1.882682568451687
+    },
+    {
+      "feature": "attached",
+      "weight": -1.8250736000900916
+    },
+    {
+      "feature": "the",
+      "weight": -1.7169046341007308
+    },
+    {
+      "feature": "doc",
+      "weight": -1.7167232564159245
+    },
+    {
+      "feature": "daren",
+      "weight": -1.6666214654377811
+    },
+    {
+      "feature": "dave",
+      "weight": -1.643465657139138
+    },
+    {
+      "feature": "energy",
+      "weight": -1.5931964100213671
+    },
+    {
+      "feature": "congratulations",
+      "weight": -1.551135736725377
+    },
+    {
+      "feature": "gas",
+      "weight": -1.517248458904477
+    },
+    {
+      "feature": "enron com",
+      "weight": -1.5168914326936482
+    },
+    {
+      "feature": "texas",
+      "weight": -1.4343826160401865
+    },
+    {
+      "feature": "please",
+      "weight": -1.421231322054325
+    },
+    {
+      "feature": "employees",
+      "weight": -1.4137982126064652
+    },
+    {
+      "feature": "steve",
+      "weight": -1.405934750126793
+    }
+  ]
+}
