@@ -12,12 +12,19 @@ from sklearn.metrics import (
 )
 
 
+from src.train import INPUT_MESSAGE_ONLY, INPUT_SUBJECT_MESSAGE
+
+
 def summarize_grid_search_results(grid_search):
     """Chuyển kết quả GridSearchCV thành bảng tóm tắt kèm điểm từng fold."""
-    cv_res = pd.DataFrame(grid_search.cv_results_)
+    cv_results_df = pd.DataFrame(grid_search.cv_results_)
+    fold_f1_cols = sorted(
+        col for col in cv_results_df.columns
+        if col.startswith("split") and col.endswith("_test_f1")
+    )
     rows = []
-    for _, row in cv_res.iterrows():
-        fold_f1 = [round(float(row[f"split{k}_test_f1"]), 4) for k in range(5)]
+    for _, row in cv_results_df.iterrows():
+        fold_f1 = [round(float(row[col]), 4) for col in fold_f1_cols]
         rows.append({
             "ngram_range": str(row["param_tfidf__ngram_range"]),
             "C": float(row["param_svm__C"]),
@@ -47,9 +54,12 @@ def summarize_input_comparison(cv_results_dict):
         })
     summary_df = pd.DataFrame(rows)
 
-    f1_msg = cv_results_dict["Message only"]["test_f1"]
-    f1_sm = cv_results_dict["Subject + Message"]["test_f1"]
-    fold_diffs = [round(float(s - m), 4) for s, m in zip(f1_sm, f1_msg)]
+    f1_message_only = cv_results_dict[INPUT_MESSAGE_ONLY]["test_f1"]
+    f1_subject_message = cv_results_dict[INPUT_SUBJECT_MESSAGE]["test_f1"]
+    fold_diffs = [
+        round(float(score_sm - score_msg), 4)
+        for score_sm, score_msg in zip(f1_subject_message, f1_message_only)
+    ]
     return summary_df, fold_diffs
 
 

@@ -9,6 +9,9 @@ from src.preprocessing import clean_text
 MODEL_PATH = Path(__file__).resolve().parent / "models" / "spam_svm.pkl"
 pipeline = joblib.load(MODEL_PATH)
 
+MODEL_NGRAM_RANGE = pipeline.named_steps["tfidf"].ngram_range
+MODEL_C = pipeline.named_steps["svm"].C
+
 SAMPLE_EMAILS = {
     "Mẫu Ham (Nội bộ)": (
         "Meeting schedule update",
@@ -63,7 +66,8 @@ def reset_form():
 with gr.Blocks(title="Phát hiện Email Spam (TF-IDF + LinearSVC)") as demo:
     gr.Markdown(
         "# Phát hiện Thư điện tử rác (Email Spam Detection)\n"
-        "Demo mô hình **TF-IDF (`ngram_range=(1, 2)`) + LinearSVC (`C=1.0`)** huấn luyện trên bộ dữ liệu Enron-Spam."
+        f"Demo mô hình **TF-IDF (`ngram_range={MODEL_NGRAM_RANGE}`) + LinearSVC (`C={MODEL_C}`)** "
+        "huấn luyện trên bộ dữ liệu Enron-Spam."
     )
 
     with gr.Row():

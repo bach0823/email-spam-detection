@@ -39,8 +39,8 @@ python app.py
 ## Kết quả chính đã ghi nhận
 
 - **Dữ liệu chuẩn:** `30.138` email sau làm sạch từ `33.716` dòng gốc (`15.590` Ham, `14.548` Spam).
-- **Cấu hình chọn qua 5-fold CV (`24.110` mẫu Train):** `Subject + Message`, `TfidfVectorizer(ngram_range=(1, 2), min_df=2, max_df=0.95, max_features=50000, sublinear_tf=True)` + `LinearSVC(C=1.0, loss="squared_hinge", max_iter=5000)` (`F1 = 0.9911 ± 0.0010`).
-- **Đánh giá trên Test (`6.028` mẫu):** `Accuracy = 0.9930`, `Precision = 0.9888`, `Recall = 0.9969`, `F1 = 0.9928`, `ROC-AUC = 0.9995` (`TN=3085, FP=33, FN=9, TP=2901`).
+- **Cấu hình chọn qua 5-fold CV (`24.110` mẫu Train):** `Subject + Message`, `TfidfVectorizer(ngram_range=(1, 1), min_df=2, max_df=0.95, max_features=50000, sublinear_tf=True)` + `LinearSVC(C=1.0, loss="squared_hinge", max_iter=5000)` (`F1 = 0.9904 ± 0.0019` — ưu tiên mô hình đơn giản hơn `(1, 2)` vì chênh lệch chỉ `+0.0008`, nhỏ hơn độ lệch chuẩn CV).
+- **Đánh giá trên Test (`6.028` mẫu):** `Accuracy = 0.9910`, `Precision = 0.9864`, `Recall = 0.9952`, `F1 = 0.9908`, `ROC-AUC = 0.9991` (`TN=3078, FP=40, FN=14, TP=2896`).
 
 ## Nguồn dữ liệu
 

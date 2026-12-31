@@ -6,8 +6,6 @@ import pandas as pd
 # Ánh xạ nhãn nhất quán cho toàn bộ pipeline: ham=0, spam=1 (lớp dương)
 LABEL_MAP = {"ham": 0, "spam": 1}
 
-URL_PATTERN = re.compile(r"(https?://\S+|www\.\S+)", flags=re.IGNORECASE)
-EMAIL_PATTERN = re.compile(r"\b[\w.\-+]+@[\w\-]+\.[\w.\-]+\b")
 WHITESPACE_PATTERN = re.compile(r"\s+")
 
 
@@ -23,17 +21,13 @@ def normalize_whitespace(text):
     return WHITESPACE_PATTERN.sub(" ", str(text)).strip()
 
 
-def clean_text(text, replace_url=True, replace_email=True):
-    """Làm sạch văn bản cơ bản cho TF-IDF, giữ lại dấu câu tín hiệu như '!' và '$'."""
-    if pd.isna(text):
-        return ""
-    cleaned = str(text)
-    if replace_url:
-        # Chuẩn hóa URL thành token đại diện 'urltoken' để TF-IDF nhận diện được
-        cleaned = URL_PATTERN.sub(" urltoken ", cleaned)
-    if replace_email:
-        cleaned = EMAIL_PATTERN.sub(" emailtoken ", cleaned)
-    return WHITESPACE_PATTERN.sub(" ", cleaned).strip()
+def clean_text(text):
+    """
+    Làm sạch văn bản cơ bản cho TF-IDF.
+    Chỉ chuẩn hóa khoảng trắng và giữ nguyên các token gốc (kể cả '!', '$', 'http', 'www')
+    vì dữ liệu Enron-Spam đã tách sẵn khoảng trắng quanh dấu câu.
+    """
+    return normalize_whitespace(text)
 
 
 def build_clean_dataset(raw_df):

@@ -9,6 +9,9 @@ RANDOM_STATE = 42
 TEST_SIZE = 0.2
 CV_FOLDS = 5
 
+INPUT_MESSAGE_ONLY = "Message only"
+INPUT_SUBJECT_MESSAGE = "Subject + Message"
+
 # Token pattern giữ lại dấu '!' và '$' làm token riêng bên cạnh từ thông thường
 TOKEN_PATTERN = r"(?u)\b\w\w+\b|[!$]"
 
@@ -94,7 +97,10 @@ def run_input_comparison_cv(X_msg, X_subj_msg, y_train, ngram_range, C, cv=None,
     scoring = ["f1", "precision", "recall", "accuracy"]
     results = {}
 
-    for input_name, X_data in [("Message only", X_msg), ("Subject + Message", X_subj_msg)]:
+    for input_name, X_data in [
+        (INPUT_MESSAGE_ONLY, X_msg),
+        (INPUT_SUBJECT_MESSAGE, X_subj_msg),
+    ]:
         pipe = create_svm_pipeline(ngram_range=ngram_range, C=C, max_iter=max_iter)
         cv_out = cross_validate(pipe, X_data, y_train, cv=cv, scoring=scoring, n_jobs=-1)
         results[input_name] = cv_out
